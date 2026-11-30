@@ -1,0 +1,299 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0e0f14;
+  color: #d6d9e4;
+}
+
+.app {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 12px 18px 40px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid #2a2d38;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+header h1 {
+  font-size: 20px;
+  margin: 0;
+  color: #f0b45a;
+}
+
+header h1 .sub {
+  font-size: 12px;
+  color: #7a7f92;
+  font-weight: 400;
+  margin-left: 10px;
+}
+
+.conn {
+  font-size: 11px;
+  color: #7dcf8e;
+}
+
+.conn.bad {
+  color: #ff7a6a;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.controls {
+  background: #171920;
+  border: 1px solid #2a2d38;
+  border-radius: 8px;
+  padding: 12px 14px;
+  position: sticky;
+  top: 10px;
+  max-height: calc(100vh - 20px);
+  overflow-y: auto;
+}
+
+.controls h2 {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b91a5;
+  margin: 16px 0 6px;
+  border-bottom: 1px solid #262a35;
+  padding-bottom: 4px;
+}
+
+.controls h2:first-child {
+  margin-top: 0;
+}
+
+.controls h3 {
+  font-size: 11px;
+  color: #a08544;
+  margin: 10px 0 4px;
+}
+
+.ctl {
+  margin-bottom: 8px;
+}
+
+.ctl label {
+  display: block;
+  font-size: 11px;
+  color: #9aa0b0;
+  margin-bottom: 3px;
+}
+
+.input {
+  background: #10121a;
+  border: 1px solid #333748;
+  color: #e8eaf2;
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 12px;
+  width: 100%;
+}
+
+.input.inline {
+  width: auto;
+  margin-left: 10px;
+  font-size: 11px;
+  padding: 2px 6px;
+}
+
+.hint {
+  font-size: 10px;
+  color: #6d7285;
+  margin-top: 2px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  padding: 2px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle.disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.toggle.checked span {
+  color: #f0b45a;
+}
+
+.presetList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.runBtn {
+  margin-top: 14px;
+  width: 100%;
+  background: linear-gradient(180deg, #b07430, #8a5a20);
+  color: #fff;
+  font-weight: 600;
+  border: 1px solid #d09a4a;
+  border-radius: 6px;
+  padding: 9px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.runBtn:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.runBtn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.content h2 {
+  font-size: 14px;
+  color: #d6d9e4;
+  margin: 18px 0 8px;
+}
+
+.content h2 .accent {
+  color: #f0b45a;
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: 150px 1fr 130px;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.summaryRow.active {
+  background: #262a35;
+}
+
+.summaryRow .bar {
+  background: #10121a;
+  border-radius: 3px;
+  height: 14px;
+  overflow: hidden;
+}
+
+.summaryRow .fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3f7fb5, #7fb3ff);
+  border-radius: 3px;
+}
+
+.summaryRow .dps {
+  font-variant-numeric: tabular-nums;
+  color: #8fd98e;
+  font-weight: 600;
+}
+
+table.stats {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 11px;
+}
+
+table.stats th {
+  text-align: left;
+  color: #8b91a5;
+  font-weight: 500;
+  border-bottom: 1px solid #2a2d38;
+  padding: 4px 8px;
+}
+
+table.stats td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #1e2129;
+  font-variant-numeric: tabular-nums;
+}
+
+table.stats tr.active td {
+  color: #f0b45a;
+}
+
+table.stats tbody tr {
+  cursor: pointer;
+}
+
+.hists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 320px));
+  gap: 12px;
+}
+
+.histCard {
+  background: #171920;
+  border: 1px solid #2a2d38;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.histCard.notes {
+  font-size: 11px;
+  color: #9aa0b0;
+  line-height: 1.55;
+}
+
+.histCard.notes b {
+  color: #d6d9e4;
+}
+
+.empty {
+  background: #171920;
+  border: 1px dashed #333748;
+  border-radius: 8px;
+  padding: 22px;
+  color: #9aa0b0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.status {
+  margin-top: 10px;
+  font-size: 12px;
+  color: #7fb3ff;
+}
+
+.error {
+  background: #2a1414;
+  border: 1px solid #6a2a2a;
+  color: #ff9a8a;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  margin-bottom: 10px;
+  white-space: pre-wrap;
+}

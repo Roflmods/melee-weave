@@ -1,0 +1,104 @@
+{
+  "raidBuffs": {
+    "arcaneIntellect": true,
+    "prayerOfSpirit": true,
+    "markOfTheWild": true,
+    "strengthOfEarthTotem": 1,
+    "graceOfAirTotem": 1,
+    "windfuryTotem": true,
+    "battleShout": 1,
+    "leaderOfThePack": true
+  },
+  "debuffs": {
+    "judgementOfLight": true,
+    "judgementOfWisdom": true,
+    "curseOfElements": true,
+    "curseOfRecklessness": true,
+    "faerieFire": true,
+    "exposeArmor": true,
+    "sunderArmor": true,
+    "giftOfArthas": true,
+    "insectSwarm": true
+  },
+  "player": {
+    "apiVersion": 3,
+    "name": "Hunter",
+    "race": "RaceOrc",
+    "class": "ClassHunter",
+    "equipment": {
+      "items": [
+        { "id": 252605, "enchant": 1508 },
+        { "id": 15411, "enchant": 904 },
+        { "id": 272640 },
+        { "id": 13340, "enchant": 7667 },
+        { "id": 252483, "enchant": 1891 },
+        { "id": 18375, "enchant": 7656 },
+        { "id": 15063, "enchant": 8206 },
+        { "id": 272397 },
+        { "id": 15062, "enchant": 1508 },
+        { "id": 272496, "enchant": 911 },
+        { "id": 272408 },
+        { "id": 19325 },
+        { "id": 22321 },
+        { "id": 13965 },
+        { "id": 12784, "enchant": 2646 },
+        {},
+        { "id": 280020, "enchant": 664 }
+      ]
+    },
+    "consumables": {
+      "flaskId": 274274,
+      "foodId": 250072,
+      "conjuredId": 12662,
+      "explosiveId": 18588,
+      "mhImbueId": 18262,
+      "extraIds": [10646, 10310, 12460, 12217, 8412],
+      "elixirIds": [13452, 250341],
+      "resourcePotId": 13444,
+      "offensivePotId": 250943
+    },
+    "buffs": {
+      "greaterBlessingOfKings": true,
+      "greaterBlessingOfMight": 1,
+      "greaterBlessingOfWisdom": 1
+    },
+    "hunter": {
+      "options": {
+        "classOptions": {
+          "quiverBonus": "AncientSinewWrappedLamina",
+          "ammo": "ThoriumHeadedArrow",
+          "petUptime": 1,
+          "petAttackSpeed": "FasterAttackII"
+        }
+      }
+    },
+    "talentsString": "-00530501114-500230230050220151",
+    "profession1": "Engineering",
+    "profession2": "Blacksmithing",
+    "reactionTimeMs": 150,
+    "reactionTimeMaxMs": 350,
+    "channelClipDelayMs": 100,
+    "distanceFromTarget": 12
+  },
+  "encounter": {
+    "apiVersion": 3,
+    "duration": 180,
+    "durationVariation": 5,
+    "executeProportion20": 0.2,
+    "executeProportion35": 0.35,
+    "targets": [
+      {
+        "id": 31146,
+        "name": "Raid Target",
+        "level": 63,
+        "mobType": "MobTypeDragonkin",
+        "stats": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 3731, 0, 1428900, 0, 0, 0, 0, 0, 0, 0, 0],
+        "minBaseDamage": 2601,
+        "damageSpread": 0.5,
+        "swingSpeed": 2,
+        "parryHaste": true,
+        "canCrush": true
+      }
+    ]
+  }
+}
