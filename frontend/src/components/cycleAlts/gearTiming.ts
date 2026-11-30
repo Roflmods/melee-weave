@@ -53,6 +53,13 @@ export const REACTION_SEC = 0.15
  */
 export const MELEE_CONNECT_SEC = 0.7
 
+/**
+ * Approximate run-in / run-out time for weave movement.
+ * ~3 yd between 8 yd (min ranged) and 5 yd (melee range) at 7 yd/s base run speed ≈ 0.43s.
+ * Rounded to 0.5s to account for server batching and acceleration.
+ */
+export const MOVE_SEC = 0.5
+
 /** Immolation Trap cooldown — rotation is trap → trap. */
 export const TRAP_CD_SEC = 15
 

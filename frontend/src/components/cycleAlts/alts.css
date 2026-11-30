@@ -305,7 +305,12 @@
   display: flex;
   flex-shrink: 0;
   align-items: stretch;
-  gap: 4px;
+  gap: 0;
+}
+
+/* Unlabelled movement gap between RANGE↔MELEE — time-scaled spacer */
+.tb-move-gap {
+  flex-shrink: 0;
 }
 
 .tb-panel {

@@ -57,7 +57,7 @@ export type WeaveStep = {
   meleeGcds: TimedBar[]
   /**
    * RANGE dotted line: last moment to walk in without clipping the Auto you waited for.
-   * Always at (Auto land) + reaction — same place on every shot timer.
+   * Normal: (Auto land) + reaction. Max (noAutoWait): ability-move-ready + reaction.
    */
   rangeWeaveAt: number
   /**
@@ -69,6 +69,11 @@ export type WeaveStep = {
   fullMeleeStay: boolean
   trap: boolean
   completesRotation: boolean
+  /**
+   * Max weave: auto fires at t=0, press one GCD, leave immediately.
+   * Range section is GCD-sized, not a full Auto timer (one shot per visit, no dead time).
+   */
+  noAutoWait?: boolean
 }
 
 function rgcd(
@@ -207,13 +212,50 @@ function step(
   trap: boolean,
   completesRotation: boolean,
   raptorIdxs: number[] = [0],
+  noAutoWait = false,
 ): WeaveStep {
   const fullMeleeStay = minSwings >= 2
-  const { autoLand, weaveAt: rangeWeaveAt } = computeRangeWeaveAt(rangedGcds)
-  const { swingLand, weaveAt: meleeWeaveAt } = computeMeleeWeaveAt(minSwings, meleeGcds)
+
+  // ── RANGE section ─────────────────────────────────────────────────────────
+  let rangeWeaveAt: number
+
+  if (noAutoWait) {
+    // Max weave: auto fires at t=0, press one GCD, leave immediately.
+    // Weave line = ability-move-ready + reaction (don't wait for next Auto).
+    const ready = abilityMoveReady(rangedGcds)
+    rangeWeaveAt = ready + REACTION_SEC
+  } else {
+    rangeWeaveAt = computeRangeWeaveAt(rangedGcds).weaveAt
+  }
+
+  // Always show full Auto shot timer segments — the red line shows when to move.
+  const autoLand = computeRangeWeaveAt(rangedGcds).autoLand
   const autoSegments = buildAutoSegments(rangedGcds, autoLand)
 
-  // Always full Auto / MH shot timers — never truncate a swing segment.
+  // Panel width is ALWAYS an exact multiple of full shot timers — never a stub/pad
+  // after the last Auto/MH where the weave line could sit without a shot header.
+  let rangeShots = Math.max(
+    autoSegments.length,
+    fullShotCount(Math.max(autoLand, abilityContentEnd(rangedGcds)), RANGED_SWING_SEC),
+  )
+  // Add a faded segment whenever the weave line extends past the last shot boundary.
+  while (rangeWeaveAt > rangeShots * RANGED_SWING_SEC + 1e-9) rangeShots++
+  while (autoSegments.length < rangeShots) {
+    const i = autoSegments.length
+    const start = i * RANGED_SWING_SEC
+    autoSegments.push({
+      idx: i,
+      start,
+      dur: RANGED_SWING_SEC,
+      empty: !gcdStartsIn(rangedGcds, start, start + RANGED_SWING_SEC),
+    })
+  }
+  const rangeDur = rangeShots * RANGED_SWING_SEC
+
+  // ── MELEE section ─────────────────────────────────────────────────────────
+  const { swingLand, weaveAt: meleeWeaveAt } = computeMeleeWeaveAt(minSwings, meleeGcds)
+
+  // Always full MH shot timers — never truncate a swing segment.
   // Full stays: MH #1 + faded MH #2; leave just after #1 lands (do not wait for #2).
   // Clip stays: full MH #1 with leave line early inside it.
   const swingSegments = buildSwingSegments(meleeGcds, swingLand, raptorIdxs)
@@ -227,30 +269,11 @@ function step(
     })
   }
 
-  // Panel width is ALWAYS an exact multiple of full shot timers — never a stub/pad
-  // after the last Auto/MH where the weave line could sit without a shot header.
-  let rangeShots = Math.max(
-    autoSegments.length,
-    fullShotCount(Math.max(autoLand, abilityContentEnd(rangedGcds)), RANGED_SWING_SEC),
-  )
   let meleeShots = Math.max(
     swingSegments.length,
     fullShotCount(Math.max(swingLand, abilityContentEnd(meleeGcds)), MELEE_SWING_SEC),
   )
-  // If the weave line falls past the last full shot, add another full shot (not a stub).
-  while (rangeWeaveAt > rangeShots * RANGED_SWING_SEC + 1e-9) rangeShots++
   while (meleeWeaveAt > meleeShots * MELEE_SWING_SEC + 1e-9) meleeShots++
-
-  while (autoSegments.length < rangeShots) {
-    const i = autoSegments.length
-    const start = i * RANGED_SWING_SEC
-    autoSegments.push({
-      idx: i,
-      start,
-      dur: RANGED_SWING_SEC,
-      empty: !gcdStartsIn(rangedGcds, start, start + RANGED_SWING_SEC),
-    })
-  }
   while (swingSegments.length < meleeShots) {
     const i = swingSegments.length
     const start = i * MELEE_SWING_SEC
@@ -263,7 +286,6 @@ function step(
     })
   }
 
-  const rangeDur = rangeShots * RANGED_SWING_SEC
   const meleeDur = meleeShots * MELEE_SWING_SEC
   return {
     idx,
@@ -280,12 +302,14 @@ function step(
     fullMeleeStay,
     trap,
     completesRotation,
+    noAutoWait,
   }
 }
 
 /**
- * Max weave (sim default.apl / Melee Weave Max): after every Auto, walk in, one melee GCD + Raptor, walk out.
- * At range: Serpent / Arcane / Multi (Aimed off by default). No open GCDs before the Auto you wait for.
+ * Max weave (sim default.apl / Melee Weave Max): alternate range and melee one shot each.
+ * Auto fires → instant GCD → walk in → MH connect + Raptor → walk out.
+ * At range: Serpent / Arcane / Multi (Aimed off by default). One GCD per range visit, leave immediately.
  */
 function buildMax(): WeaveStep[] {
   type Pat = {
@@ -327,6 +351,8 @@ function buildMax(): WeaveStep[] {
       1,
       !!p.trap,
       !!p.done,
+      [0],  // raptorIdxs
+      true, // noAutoWait — max alternates 1 auto + 1 MH, no dead time at range
     )
     rows.push(s)
     t0 += s.duration
@@ -339,8 +365,9 @@ function buildMax(): WeaveStep[] {
  * Normal weave (normal_weave.apl.siml):
  * Ranged priority: Aimed → Serpent (if missing) → Arcane (if Aimed CD > 0.5s). No Multi.
  * Walk in only once Aimed + Arcane are both cooling and Auto has just fired.
- * Melee priority: Raptor → Strider → Mongoose → Trap → Wing Clip (when melee CDs off).
- * Stay until no melee CD is due soon; Aimed cast locks the next GCD until cast end (not 1.5s).
+ * Melee priority: Raptor → Strider → Mongoose → Trap → Wing Clip.
+ * Full stays use all 3 GCD slots (last is Wing Clip); clip stays use 1.
+ * Aimed cast locks the next GCD until cast end (not 1.5s).
  */
 function buildNormal(): WeaveStep[] {
   const rows: WeaveStep[] = []
@@ -348,7 +375,7 @@ function buildNormal(): WeaveStep[] {
   // Aimed cast (> GCD) blocks the next press until the cast finishes — matches Forever logs.
   const afterAimed = AIMED_CAST_SEC
 
-  // W01 — Aimed + Serpent + Arcane (fills Auto #2); stay for Strider + Trap (APL melee order)
+  // W01 — Aimed + Serpent + Arcane (fills Auto #2); stay for Strider + Trap + Wing Clip
   {
     const ranged = [
       rgcd(0, 'Aimed Shot', 'Aimed', 'nrg0', Math.max(GCD_SEC, AIMED_CAST_SEC), AIMED_CAST_SEC),
@@ -358,6 +385,7 @@ function buildNormal(): WeaveStep[] {
     const melee = [
       mgcd(0, 'Strider Kick', 'Strider', 'nmg0'),
       mgcd(GCD_SEC, 'Immolation Trap', 'Trap', 'nmg0b', true),
+      mgcd(GCD_SEC * 2, 'Wing Clip', 'Wing Clip', 'nmg0c'),
     ]
     const s = step(0, t0, ranged, melee, 2, true, false)
     rows.push(s)
@@ -375,7 +403,7 @@ function buildNormal(): WeaveStep[] {
     t0 += s.duration
   }
 
-  // W03 — Aimed + Arcane fill; full stay with Strider + Mongoose (APL order)
+  // W03 — Aimed + Arcane fill; full stay with Strider + Mongoose + Wing Clip
   {
     const ranged = [
       rgcd(0, 'Aimed Shot', 'Aimed', 'nrg5', Math.max(GCD_SEC, AIMED_CAST_SEC), AIMED_CAST_SEC),
@@ -384,6 +412,7 @@ function buildNormal(): WeaveStep[] {
     const melee = [
       mgcd(0, 'Strider Kick', 'Strider', 'nmg2'),
       mgcd(GCD_SEC, 'Mongoose Bite', 'Mongoose', 'nmg2b'),
+      mgcd(GCD_SEC * 2, 'Wing Clip', 'Wing Clip', 'nmg2c'),
     ]
     const s = step(2, t0, ranged, melee, 2, false, false)
     rows.push(s)

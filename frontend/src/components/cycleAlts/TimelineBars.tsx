@@ -8,7 +8,9 @@ import type { TimedBar, WeaveStep } from '../../data/weaveRotation'
 import {
   GCD_SEC,
   MELEE_SWING_SEC,
+  MOVE_SEC,
   RANGED_SWING_SEC,
+  REACTION_SEC,
   barStyle,
   fmt,
   secToPx,
@@ -28,7 +30,11 @@ function RangeSection({ step }: { step: WeaveStep }) {
     <div className="tb-range" style={{ width: secToPx(step.rangeDur) }}>
       <WeaveLine
         at={step.rangeWeaveAt}
-        title={`Last move-in without DPS loss @ ${fmt(step.rangeWeaveAt)} — Auto landed + reaction`}
+        title={
+          step.noAutoWait
+            ? `Move in @ ${fmt(step.rangeWeaveAt)} — Auto fired, GCD pressed, leave immediately (+${REACTION_SEC}s reaction)`
+            : `Last move-in without DPS loss @ ${fmt(step.rangeWeaveAt)} — Auto landed + reaction`
+        }
       />
       <div className="tb-auto-heads">
         {step.autoSegments.map(seg => (
@@ -189,10 +195,19 @@ function MeleeSection({ step }: { step: WeaveStep }) {
 }
 
 export function StepTimeline({ step }: { step: WeaveStep }) {
+  // Dead time after each red weave line already covers travel — only show a gap for the remainder.
+  const rangeSlack = step.rangeDur - step.rangeWeaveAt
+  const meleeSlack = step.meleeDur - step.meleeWeaveAt
+  const gapIn  = Math.max(0, MOVE_SEC - rangeSlack)
+  const gapOut = Math.max(0, MOVE_SEC - meleeSlack)
+  const totalW = secToPx(step.duration) + secToPx(gapIn) + secToPx(gapOut)
+
   return (
-    <div className="tb-pair v-panels" style={{ width: secToPx(step.duration) }}>
+    <div className="tb-pair v-panels" style={{ width: totalW }}>
       <RangeSection step={step} />
+      {gapIn > 0 && <div className="tb-move-gap" style={{ width: secToPx(gapIn) }} />}
       <MeleeSection step={step} />
+      {gapOut > 0 && <div className="tb-move-gap" style={{ width: secToPx(gapOut) }} />}
     </div>
   )
 }

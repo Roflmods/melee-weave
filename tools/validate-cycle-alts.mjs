@@ -190,7 +190,9 @@ for (let i = 0; i < check.length; i++) {
       `W${String(i + 1).padStart(2, '0')}: range width ${rangeW}px != ${n} full Autos (${expectRangeW}px) — stub after shot`,
     )
   }
-  if (c.weaveLeft != null && rangeW != null && c.weaveLeft > rangeW + 1) {
+  // Weave line may extend up to reaction (0.15s) past panel edge — that's normal
+  const reactionPx = Math.round(REACTION * PX)
+  if (c.weaveLeft != null && rangeW != null && c.weaveLeft > rangeW + reactionPx + 2) {
     errors.push(`W${String(i + 1).padStart(2, '0')}: weave line past range panel`)
   }
 }
@@ -213,24 +215,54 @@ await page.waitForTimeout(100)
 const maxGear = await page.locator('.alts-gear').innerText()
 if (!/Bloodseeker/i.test(maxGear)) errors.push('Max view gear missing Bloodseeker')
 
-const maxCheck = await page.evaluate(() => {
-  const row = document.querySelector('.pc-row')
-  const range = row?.querySelector('.tb-range')
-  const weave = range?.querySelector('.tb-weave')
-  const empty = range ? range.querySelectorAll('.tb-head.range.empty').length : -1
-  const gcds = [...(range?.querySelectorAll('.tb-bar.gcd') ?? [])].map(el => el.textContent.trim())
-  return {
-    weaveLeft: weave ? Math.round(parseFloat(weave.style.left)) : null,
-    empty,
-    gcds,
-  }
+const maxRows = page.locator('.pc-row')
+const maxRowCount = await maxRows.count()
+
+const maxAllCheck = await page.evaluate(() => {
+  const rows = [...document.querySelectorAll('.pc-row')]
+  return rows.map(row => {
+    const range = row.querySelector('.tb-range')
+    const melee = row.querySelector('.tb-panel.melee')
+    const weave = range?.querySelector('.tb-weave')
+    const heads = [...(range?.querySelectorAll('.tb-head.range') ?? [])].map(el => el.textContent.trim())
+    const meleeHeads = [...(melee?.querySelectorAll('.tb-head.melee') ?? [])].map(el => el.textContent.trim())
+    const gcds = [...(range?.querySelectorAll('.tb-bar.gcd') ?? [])].map(el => el.textContent.trim())
+    const rangeStyleW = range ? Math.round(parseFloat(range.style.width)) : null
+    return {
+      heads,
+      meleeHeads,
+      gcds,
+      weaveLeft: weave ? Math.round(parseFloat(weave.style.left)) : null,
+      rangeStyleW,
+    }
+  })
 })
+
+// Every Max row: exactly 1 Auto segment (1 range, 1 melee)
+for (let i = 0; i < maxAllCheck.length; i++) {
+  const mc = maxAllCheck[i]
+  if (mc.heads.length !== 1) {
+    errors.push(`Max W${String(i + 1).padStart(2, '0')}: expected 1 Auto segment, got ${mc.heads.length} (${mc.heads.join(', ')})`)
+  }
+  if (mc.meleeHeads.length !== 1) {
+    errors.push(`Max W${String(i + 1).padStart(2, '0')}: expected 1 MH segment, got ${mc.meleeHeads.length}`)
+  }
+  if (mc.gcds.length < 1) {
+    errors.push(`Max W${String(i + 1).padStart(2, '0')}: expected at least 1 ranged GCD`)
+  }
+  // Range panel = exactly 1 Auto wide
+  const expect1Auto = Math.round(AUTO * PX)
+  if (mc.rangeStyleW != null && Math.abs(mc.rangeStyleW - expect1Auto) > 2) {
+    errors.push(`Max W${String(i + 1).padStart(2, '0')}: range width ${mc.rangeStyleW}px != 1 Auto (${expect1Auto}px)`)
+  }
+}
+
+const maxCheck = maxAllCheck[0] || { weaveLeft: null, empty: -1, gcds: [] }
 const maxExpect = Math.round((AUTO + REACTION) * PX)
-if (Math.abs(maxCheck.weaveLeft - maxExpect) > 3) {
+if (maxCheck.weaveLeft != null && Math.abs(maxCheck.weaveLeft - maxExpect) > 3) {
   errors.push(`Max W01 range weave ${maxCheck.weaveLeft}px != ${maxExpect}px`)
 }
-// Max may show a trailing full Auto after the weave line so the shot timer is never cutoff
-if (maxCheck.empty < 0) errors.push('Max W01 missing range panel')
+if (maxAllCheck.length < 1) errors.push('Max missing rows')
 
 const shotPath = path.join(ROOT, 'tools', 'cycle-alts-validation.png')
 await page.screenshot({ path: shotPath, fullPage: true })

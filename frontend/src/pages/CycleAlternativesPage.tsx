@@ -80,7 +80,7 @@ export default function CycleAlternativesPage() {
 
       <footer className="alts-footer">
         {rot === 'max'
-          ? `Max: ${steps.length} rows; one Auto + one MH segment per row.`
+          ? `Max: ${steps.length} rows; one Auto + one MH per row. Red line = leave immediately after GCD (don't wait for next Auto).`
           : `Normal: Aimed / leave windows can span multiple Auto or MH segments. ${steps.length} rows trap→trap.`}
       </footer>
     </div>
